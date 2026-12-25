@@ -1,0 +1,12 @@
+{
+  "name": "Watermark Studio",
+  "short_name": "Watermark",
+  "description": "A private, precise PDF watermark design studio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#10120f",
+  "theme_color": "#10120f",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
