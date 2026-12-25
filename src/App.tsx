@@ -25,7 +25,6 @@ export default function App() {
   const [scope, setScope] = useState<ApplyScope>("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("design");
