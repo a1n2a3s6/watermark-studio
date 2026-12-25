@@ -21,3 +21,12 @@
 - Add dedicated mobile workspace tabs and responsive layouts for phone, tablet, laptop, and wide desktop viewports.
 - Add descriptive homepage content, canonical metadata, Open Graph/Twitter metadata, SoftwareApplication JSON-LD, a web manifest, favicon, robots.txt, and sitemap.xml for the verified Vercel deployment.
 - Add a 15 MB client-side limit for watermark image uploads.
+
+## Unreleased — Layer-based watermark editor
+
+- Introduce a multi-layer watermark model while retaining compatibility with the original single-watermark export API.
+- Add independent text/image layers with visibility, selection, duplication, deletion, and stack reordering.
+- Render all visible layers in the live canvas and support selecting/dragging each layer independently.
+- Export all visible layers in stack order to every page or the selected page.
+- Validate layer settings and reject exports with no visible layers.
+- Add regression tests for multiple text layers, mixed text/image layers, and hidden-layer validation.
