@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ArrowDownToLine, ArrowLeft, ArrowRight, Check, ChevronDown, FileText,
+  ArrowDownToLine, ArrowLeft, ArrowRight, Check, FileText,
   ImagePlus, LockKeyhole, Maximize2, MousePointer2, RotateCcw, ShieldCheck,
   Sparkles, Upload, X, ZoomIn, ZoomOut
 } from "lucide-react";
