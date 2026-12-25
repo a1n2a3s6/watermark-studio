@@ -86,6 +86,35 @@ describe("exportWatermarkedPdf", () => {
     expect(blob.size).toBeGreaterThan(0);
   });
 
+  it("exports multiple independently configured text layers on all pages", async () => {
+    const source = await samplePdf(4);
+    const layers = [
+      { ...settings, id: "a", name: "Main", visible: true, text: "CONFIDENTIAL", x: .25, y: .25 },
+      { ...settings, id: "b", name: "Copy", visible: true, text: "INTERNAL", color: "#ff0000", opacity: .12, x: .75, y: .75 }
+    ];
+    const blob = await exportWatermarkedPdf(source, layers, "all", 1, "layers.pdf");
+    const output = await PDFDocument.load(await blob.arrayBuffer());
+    expect(output.getPageCount()).toBe(4);
+    expect(blob.size).toBeGreaterThan(0);
+  });
+
+  it("exports visible image and text layers together", async () => {
+    const source = await samplePdf(2);
+    const layers = [
+      { ...settings, id: "text", name: "Text", visible: true },
+      { ...settings, id: "image", name: "Logo", visible: true, kind: "image" as const, imageType: "png" as const, imageBytes: tinyPng }
+    ];
+    const blob = await exportWatermarkedPdf(source, layers, "all", 1, "mixed-layers.pdf");
+    const output = await PDFDocument.load(await blob.arrayBuffer());
+    expect(output.getPageCount()).toBe(2);
+  });
+
+  it("rejects a layer collection with no visible layers", async () => {
+    const source = await samplePdf();
+    await expect(exportWatermarkedPdf(source, [{ ...settings, id: "hidden", name: "Hidden", visible: false }], "all", 1, "hidden.pdf"))
+      .rejects.toThrow("at least one visible watermark layer");
+  });
+
   it("exports only the selected page without changing document length", async () => {
     const source = await samplePdf();
     const blob = await exportWatermarkedPdf(source, settings, "current", 2, "sample.pdf");
