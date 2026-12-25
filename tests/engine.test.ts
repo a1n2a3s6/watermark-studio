@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, degrees } from "pdf-lib";
 import { exportWatermarkedPdf, mapDisplayPointToPdf, safePdfName } from "../src/pdf/engine";
 import type { WatermarkSettings } from "../src/types";
 
@@ -67,6 +67,17 @@ describe("exportWatermarkedPdf", () => {
     const output = await PDFDocument.load(await blob.arrayBuffer());
     expect(output.getPageCount()).toBe(3);
     expect(blob.size).toBeGreaterThan(0);
+  });
+
+  it("exports a rotated page while preserving its page rotation", async () => {
+    const pdf = await PDFDocument.create();
+    const page = pdf.addPage([600, 800]);
+    page.setRotation(degrees(90));
+    const source = new Uint8Array(await pdf.save());
+    const blob = await exportWatermarkedPdf(source, settings, "all", 1, "rotated.pdf");
+    const output = await PDFDocument.load(await blob.arrayBuffer());
+    expect(output.getPageCount()).toBe(1);
+    expect(output.getPage(0).getRotation().angle).toBe(90);
   });
 
   it("rejects an empty text watermark", async () => {
