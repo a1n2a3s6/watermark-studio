@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, Check, FileText,
   ImagePlus, LockKeyhole, Maximize2, MousePointer2, RotateCcw, ShieldCheck,
@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { exportWatermarkedPdf, inspectPdf, renderPage, safePdfName } from "./pdf/engine";
 import type { LoadedPdf } from "./pdf/engine";
-import type { ApplyScope, WatermarkSettings } from "./types";
+import type { ApplyScope, WatermarkSettings, WatermarkLayer } from "./types";
 
 const initial: WatermarkSettings = {
   kind: "text", text: "CONFIDENTIAL", color: "#777777", fontSize: 42,
@@ -18,7 +18,10 @@ type MobilePanel = "pages" | "design";
 export default function App() {
   const [document, setDocument] = useState<LoadedPdf | null>(null);
   const [page, setPage] = useState(1);
-  const [settings, setSettings] = useState<WatermarkSettings>(initial);
+  const [layers, setLayers] = useState<WatermarkLayer[]>([{ ...initial, id: "layer-1", name: "Confidential", visible: true }]);
+  const [selectedLayerId, setSelectedLayerId] = useState("layer-1");
+  const layerCounter = useRef(2);
+  const settings = layers.find(layer => layer.id === selectedLayerId) ?? layers[0];
   const [scope, setScope] = useState<ApplyScope>("all");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,14 +33,11 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!settings.imageBytes || !settings.imageType) { setImageUrl(null); return; }
-    const url = URL.createObjectURL(new Blob([settings.imageBytes as BlobPart], {
-      type: settings.imageType === "png" ? "image/png" : "image/jpeg"
-    }));
-    setImageUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [settings.imageBytes, settings.imageType]);
+  const imageUrls = useMemo(() => new Map(layers.filter(layer => layer.imageBytes && layer.imageType).map(layer => [
+    layer.id, URL.createObjectURL(new Blob([layer.imageBytes as BlobPart], { type: layer.imageType === "png" ? "image/png" : "image/jpeg" }))
+  ])), [layers]);
+  useEffect(() => () => { imageUrls.forEach(url => URL.revokeObjectURL(url)); }, [imageUrls]);
+  const imageUrl = imageUrls.get(selectedLayerId) ?? null;
 
   useEffect(() => {
     if (!document || !canvasRef.current) return;
@@ -71,7 +71,7 @@ export default function App() {
     if (!type) { setError("Use a PNG or JPEG watermark image."); return; }
     if (file.size > 15 * 1024 * 1024) { setError("Choose an image smaller than 15 MB."); return; }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    setSettings(s => ({ ...s, kind: "image", imageBytes: bytes, imageType: type }));
+    updateMany({ kind: "image", imageBytes: bytes, imageType: type });
     setError("");
     if (imageRef.current) imageRef.current.value = "";
   }
@@ -81,7 +81,7 @@ export default function App() {
     setBusy(true);
     setError("");
     try {
-      const blob = await exportWatermarkedPdf(document.bytes, settings, scope, page, document.fileName);
+      const blob = await exportWatermarkedPdf(document.bytes, layers, scope, page, document.fileName);
       const url = URL.createObjectURL(blob);
       const anchor = window.document.createElement("a");
       anchor.href = url;
@@ -95,11 +95,37 @@ export default function App() {
     }
   }
 
+  const updateMany = (patch: Partial<WatermarkSettings>) =>
+    setLayers(current => current.map(layer => layer.id === selectedLayerId ? { ...layer, ...patch } : layer));
   const update = <K extends keyof WatermarkSettings>(key: K, value: WatermarkSettings[K]) =>
-    setSettings(s => ({ ...s, [key]: value }));
+    updateMany({ [key]: value } as Pick<WatermarkSettings, K>);
   const goToPage = (next: number) => setPage(Math.max(1, Math.min(document?.pageCount ?? 1, next)));
-  const setPosition = (x: number, y: number) => setSettings(s => ({ ...s, x, y }));
-  const resetDesign = () => setSettings({ ...initial, imageBytes: undefined, imageType: undefined });
+  const setPosition = (x: number, y: number) => updateMany({ x, y });
+  const addLayer = (kind: "text" | "image" = "text") => {
+    const id = "layer-" + layerCounter.current++;
+    const fresh: WatermarkLayer = { ...initial, id, name: (kind === "text" ? "Text " : "Image ") + layers.length + 1, kind, text: kind === "text" ? "NEW WATERMARK" : "", visible: true, x: .5, y: .5, opacity: .28 };
+    setLayers(current => [...current, fresh]); setSelectedLayerId(id);
+  };
+  const removeLayer = (id: string) => {
+    if (layers.length === 1) { setError("Keep at least one layer in your design."); return; }
+    const next = layers.filter(layer => layer.id !== id);
+    setLayers(next);
+    if (selectedLayerId === id) setSelectedLayerId(next[0].id);
+  };
+  const duplicateLayer = (layer: WatermarkLayer) => {
+    const id = "layer-" + layerCounter.current++;
+    setLayers(current => [...current, { ...layer, id, name: layer.name + " copy", x: Math.min(.9, layer.x + .04), y: Math.min(.9, layer.y + .04) }]);
+    setSelectedLayerId(id);
+  };
+  const moveLayer = (id: string, direction: -1 | 1) => setLayers(current => {
+    const index = current.findIndex(layer => layer.id === id), target = index + direction;
+    if (index < 0 || target < 0 || target >= current.length) return current;
+    const next = [...current]; [next[index], next[target]] = [next[target], next[index]]; return next;
+  });
+  const resetDesign = () => {
+    const fresh: WatermarkLayer = { ...initial, id: "layer-1", name: "Confidential", visible: true, imageBytes: undefined, imageType: undefined };
+    setLayers([fresh]); setSelectedLayerId(fresh.id); layerCounter.current = 2;
+  };
 
   return <main className="app-shell">
     <header className="topbar">
@@ -180,9 +206,12 @@ export default function App() {
               onPointerMove={e => { if (!dragging) return; const rect = e.currentTarget.getBoundingClientRect(); update("x", Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))); update("y", Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))); }}
               onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}>
               <canvas ref={canvasRef} className="pdf-canvas"/>
-              <div className="watermark-preview" style={{ left: `${settings.x * 100}%`, top: `${settings.y * 100}%`, opacity: settings.opacity, transform: `translate(-50%,-50%) rotate(${settings.rotation}deg) scale(${settings.scale})`, color: settings.color, fontSize: `${Math.max(12, settings.fontSize * .55)}px` }}>
-                {settings.kind === "text" ? (settings.text || "YOUR WATERMARK") : (imageUrl ? <img src={imageUrl} alt="Watermark preview"/> : <span className="image-preview">Choose an image</span>)}
-              </div>
+              {layers.filter(layer => layer.visible).map((layer, index) => <div key={layer.id}
+                className={`watermark-preview ${layer.id === selectedLayerId ? "layer-selected" : "layer-passive"}`}
+                style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(12, layer.fontSize * .55)}px`, zIndex: index + 1 }}
+                onPointerDown={e => { e.stopPropagation(); setSelectedLayerId(layer.id); e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); }}>
+                {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (imageUrls.get(layer.id) ? <img src={imageUrls.get(layer.id)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
+              </div>)}
             </div>
           </div>
           <div className="preview-footer"><span><MousePointer2 size={13}/> Drag the watermark to reposition it</span><span>PDF PREVIEW <i/> {Math.round(zoom * 100)}%</span></div>
@@ -190,6 +219,19 @@ export default function App() {
 
         <aside className={`right-panel ${mobilePanel === "design" ? "mobile-visible" : ""}`}>
           <div className="right-title"><div><div className="panel-kicker">CREATIVE CONTROLS</div><h2>Watermark designer</h2><p>Make it unmistakably yours.</p></div><button className="reset-button" title="Reset all design settings" onClick={resetDesign}><RotateCcw size={14}/> Reset</button></div>
+          <div className="layer-manager">
+            <div className="layer-manager-heading"><div><strong>Layers</strong><small>{layers.length} design layers</small></div><div className="layer-add-actions"><button onClick={() => addLayer("text")} title="Add text layer">+ T</button><button onClick={() => addLayer("image")} title="Add image layer"><ImagePlus size={14}/> +</button></div></div>
+            <div className="layer-list">{layers.map((layer, index) => <div key={layer.id} className={`layer-row ${selectedLayerId === layer.id ? "selected" : ""}`}>
+              <button className="layer-select" onClick={() => setSelectedLayerId(layer.id)}><span className="layer-kind">{layer.kind === "text" ? "T" : <ImagePlus size={13}/>}</span><span><strong>{layer.name}</strong><small>{layer.kind === "text" ? (layer.text || "Empty text") : "Image watermark"}</small></span></button>
+              <div className="layer-actions">
+                <button title={layer.visible ? "Hide layer" : "Show layer"} onClick={() => setLayers(current => current.map(item => item.id === layer.id ? { ...item, visible: !item.visible } : item))}>{layer.visible ? "◉" : "○"}</button>
+                <button title="Move layer up" disabled={index === layers.length - 1} onClick={() => moveLayer(layer.id, 1)}>↑</button>
+                <button title="Move layer down" disabled={index === 0} onClick={() => moveLayer(layer.id, -1)}>↓</button>
+                <button title="Duplicate layer" onClick={() => duplicateLayer(layer)}>＋</button>
+                <button title="Delete layer" onClick={() => removeLayer(layer.id)}>×</button>
+              </div>
+            </div>)}</div>
+          </div>
           <div className="segmented"><button className={settings.kind === "text" ? "active" : ""} onClick={() => update("kind", "text")}><span>T</span> Text watermark</button><button className={settings.kind === "image" ? "active" : ""} onClick={() => update("kind", "image")}><ImagePlus size={15}/> Image logo</button></div>
 
           {settings.kind === "text" ? <div className="control-section">
