@@ -6,7 +6,7 @@
 
 A privacy-first, browser-based workspace for designing and applying precise watermarks to PDF documents.
 
-[Website](https://anasalhelaly.com) · [Report a bug](../../issues/new?template=bug_report.yml) · [Request a feature](../../issues/new?template=feature_request.yml)
+[![CI](https://github.com/a1n2a3s6/watermark-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/a1n2a3s6/watermark-studio/actions/workflows/ci.yml)\n\n[Website](https://anasalhelaly.com) · [Report a bug](../../issues/new?template=bug_report.yml) · [Request a feature](../../issues/new?template=feature_request.yml)
 
 </div>
 
