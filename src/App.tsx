@@ -13,9 +13,18 @@ export default function App() {
   const [scope,setScope] = useState<ApplyScope>("all");
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState("");
+  const [imageUrl,setImageUrl] = useState<string|null>(null);
+  const [dragging,setDragging] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!settings.imageBytes || !settings.imageType) { setImageUrl(null); return; }
+    const url = URL.createObjectURL(new Blob([settings.imageBytes as BlobPart], { type: settings.imageType === "png" ? "image/png" : "image/jpeg" }));
+    setImageUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [settings.imageBytes, settings.imageType]);
 
   useEffect(() => {
     if (!document || !canvasRef.current) return;
@@ -79,10 +88,13 @@ export default function App() {
         </aside>
         <section className="preview-area">
           <div className="preview-toolbar"><span><MousePointer2 size={14}/> LIVE PREVIEW</span><span>PAGE {page} OF {document.pageCount}</span></div>
-          <div className="paper-stage"><div className="paper-wrap">
+          <div className="paper-stage"><div className="paper-wrap"
+            onPointerDown={e=>{if((e.target as HTMLElement).closest(".watermark-preview")){e.currentTarget.setPointerCapture(e.pointerId);setDragging(true);}}}
+            onPointerMove={e=>{if(!dragging)return;const rect=e.currentTarget.getBoundingClientRect();update("x",Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)));update("y",Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height)));}}
+            onPointerUp={()=>setDragging(false)} onPointerCancel={()=>setDragging(false)}>
             <canvas ref={canvasRef} className="pdf-canvas"/>
             <div className="watermark-preview" style={{left:`${settings.x*100}%`,top:`${settings.y*100}%`,opacity:settings.opacity,transform:`translate(-50%,-50%) rotate(${settings.rotation}deg) scale(${settings.scale})`,color:settings.color,fontSize:`${Math.max(12,settings.fontSize*.55)}px`}}>
-              {settings.kind==="text"?settings.text:<span className="image-preview">IMAGE MARK</span>}
+              {settings.kind==="text"?settings.text:(imageUrl?<img src={imageUrl} alt="Watermark preview"/>:<span className="image-preview">Choose an image</span>)}
             </div>
           </div></div>
           <div className="preview-footer"><span>Preview is a positioning guide; export uses PDF page coordinates.</span><span>100%</span></div>
