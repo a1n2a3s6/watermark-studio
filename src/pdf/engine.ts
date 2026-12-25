@@ -85,7 +85,7 @@ export async function exportWatermarkedPdf(source: Uint8Array, settings: Waterma
     const { width, height } = page.getSize();
     const point = mapDisplayPointToPdf(settings.x, settings.y, width, height, page.getRotation().angle);
     const { x, y } = point;
-    const rotation = degrees(settings.rotation);
+    const rotation = degrees(page.getRotation().angle - settings.rotation);
 
     if (settings.kind === "text") {
       const size = settings.fontSize * settings.scale;
