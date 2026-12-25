@@ -15,7 +15,8 @@ A privacy-first, browser-based workspace for designing and applying precise wate
 ## Current capabilities
 
 - Load a PDF locally and preview pages with PDF.js.
-- Create text or image watermarks.
+- Create text or image watermarks with a redesigned, responsive editing workspace.
+- Use the 3×3 position pad, live drag positioning, page navigation, and preview zoom controls.
 - Adjust opacity, rotation, scale, and normalized position; placement is mapped against each page's PDF rotation.
 - Apply to every page or the active page.
 - Export with pdf-lib without rasterizing source pages.
@@ -74,3 +75,12 @@ Apache-2.0. See [LICENSE](LICENSE).
 ## Credits
 
 Created and maintained by **[Anas Alhelaly](https://anasalhelaly.com)**.
+
+
+## Search visibility
+
+The deployed Vercel site includes a canonical URL, descriptive page metadata, Open Graph and Twitter cards, a SoftwareApplication JSON-LD entity, a web manifest, a crawlable robots.txt, and an XML sitemap. These technical signals help search engines understand and discover the application; indexing and rankings are not guaranteed.
+
+- Live application: https://watermark-studio-brown.vercel.app/
+- Sitemap: https://watermark-studio-brown.vercel.app/sitemap.xml
+- Robots: https://watermark-studio-brown.vercel.app/robots.txt
