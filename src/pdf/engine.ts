@@ -94,8 +94,14 @@ export async function exportWatermarkedPdf(source: Uint8Array, input: WatermarkS
       if (settings.kind === "text") {
         const size = settings.fontSize * settings.scale;
         const textWidth = asset.font!.widthOfTextAtSize(settings.text, size);
+        const textHeight = asset.font!.heightAtSize(size);
+        const angle = rotation.angle * Math.PI / 180;
+        const centerX = textWidth / 2;
+        const centerY = textHeight / 2;
+        const originX = point.x - (Math.cos(angle) * centerX - Math.sin(angle) * centerY);
+        const originY = point.y - (Math.sin(angle) * centerX + Math.cos(angle) * centerY);
         const color = rgb(parseInt(settings.color.slice(1,3),16)/255, parseInt(settings.color.slice(3,5),16)/255, parseInt(settings.color.slice(5,7),16)/255);
-        page.drawText(settings.text, { x: point.x-textWidth/2, y: point.y-size*0.28, size, font: asset.font!, color, opacity: settings.opacity, rotate: rotation });
+        page.drawText(settings.text, { x: originX, y: originY, size, font: asset.font!, color, opacity: settings.opacity, rotate: rotation });
       } else if (asset.image) {
         const image = asset.image, drawWidth = Math.min(width*.7,180*settings.scale), drawHeight = drawWidth/(image.width/image.height);
         page.drawImage(image, { x:point.x-drawWidth/2, y:point.y-drawHeight/2, width:drawWidth, height:drawHeight, opacity:settings.opacity, rotate:rotation });
