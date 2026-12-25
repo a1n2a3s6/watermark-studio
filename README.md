@@ -16,7 +16,7 @@ A privacy-first, browser-based workspace for designing and applying precise wate
 
 - Load a PDF locally and preview pages with PDF.js.
 - Create text or image watermarks.
-- Adjust opacity, rotation, scale, and normalized position.
+- Adjust opacity, rotation, scale, and normalized position; placement is mapped against each page's PDF rotation.
 - Apply to every page or the active page.
 - Export with pdf-lib without rasterizing source pages.
 - Reopen the exported PDF and verify its page count.
@@ -51,7 +51,7 @@ Other limitations: standard PDF fonts only; no custom font upload, drag handles,
 ## Roadmap
 
 - [x] Initial application and local PDF pipeline
-- [ ] Robust page rotation and coordinate fixtures
+- [x] Rotated-page coordinate mapping and export regression fixtures
 - [ ] Advanced typography, custom fonts, layers, and guides
 - [ ] Worker processing, cancellation, and 200+ page benchmark
 - [ ] Accessibility, security, and end-to-end verification
