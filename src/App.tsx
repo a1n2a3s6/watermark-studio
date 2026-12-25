@@ -195,7 +195,7 @@ export default function App() {
             <div className="preview-label"><span className="live-dot"/><span>LIVE CANVAS</span><i/> <span className="preview-page-label">PAGE {page} OF {document.pageCount}</span></div>
             <div className="zoom-controls"><button onClick={() => setZoom(z => Math.max(.5, +(z - .1).toFixed(2)))} aria-label="Zoom out" disabled={zoom <= .5}><ZoomOut size={15}/></button><span>{Math.round(zoom * 100)}%</span><button onClick={() => setZoom(z => Math.min(1.5, +(z + .1).toFixed(2)))} aria-label="Zoom in" disabled={zoom >= 1.5}><ZoomIn size={15}/></button><i/><button onClick={() => setZoom(1)} aria-label="Fit page"><Maximize2 size={14}/></button></div>
           </div>
-          <div className="paper-stage">
+          <div className="paper-stage" onWheel={e => { e.preventDefault(); setZoom(current => Math.max(.5, Math.min(2.5, +(current * (e.deltaY < 0 ? 1.1 : .9)).toFixed(2)))); }}>
             <div className="paper-wrap" style={{ transform: `scale(${zoom})` }}
               onPointerDown={e => { if ((e.target as HTMLElement).closest(".watermark-preview")) { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); } }}
               onPointerMove={e => { if (!dragging) return; const rect = e.currentTarget.getBoundingClientRect(); update("x", Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))); update("y", Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))); }}
@@ -203,8 +203,8 @@ export default function App() {
               <canvas ref={canvasRef} className="pdf-canvas"/>
               {layers.filter(layer => layer.visible).map((layer, index) => <div key={layer.id}
                 className={`watermark-preview ${layer.id === selectedLayerId ? "layer-selected" : "layer-passive"}`}
-                style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(12, layer.fontSize * .55)}px`, zIndex: index + 1 }}
-                onPointerDown={e => { e.stopPropagation(); setSelectedLayerId(layer.id); e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); }}>
+                style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(8, layer.fontSize * 1.25)}px`, zIndex: index + 1 }}
+                onPointerDown={e => { setSelectedLayerId(layer.id); }}>
                 {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (layer.imageBytes && layer.imageType ? <img src={getLayerImageUrl(layer.imageBytes, layer.imageType)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
               </div>)}
             </div>
