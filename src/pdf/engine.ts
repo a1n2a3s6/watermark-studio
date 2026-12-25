@@ -35,6 +35,34 @@ export async function renderPage(bytes: Uint8Array, pageNumber: number, canvas: 
   }
 }
 
+export interface PdfPoint {
+  x: number;
+  y: number;
+}
+
+/**
+ * Convert a point measured from the top-left of the visually rotated page
+ * into PDF user-space coordinates (origin at the unrotated bottom-left).
+ * x/y are normalized against the displayed page dimensions.
+ */
+export function mapDisplayPointToPdf(x: number, y: number, width: number, height: number, pageRotation: number): PdfPoint {
+  if (![x, y, width, height, pageRotation].every(Number.isFinite) || width <= 0 || height <= 0) {
+    throw new Error("Invalid page geometry.");
+  }
+  const normalizedRotation = ((pageRotation % 360) + 360) % 360;
+  if (![0, 90, 180, 270].includes(normalizedRotation)) {
+    throw new Error("PDF page rotation must be a multiple of 90 degrees.");
+  }
+  const u = Math.max(0, Math.min(1, x));
+  const v = Math.max(0, Math.min(1, y));
+  switch (normalizedRotation) {
+    case 90: return { x: v * width, y: u * height };
+    case 180: return { x: (1 - u) * width, y: v * height };
+    case 270: return { x: (1 - v) * width, y: (1 - u) * height };
+    default: return { x: u * width, y: (1 - v) * height };
+  }
+}
+
 export async function exportWatermarkedPdf(source: Uint8Array, settings: WatermarkSettings, scope: ApplyScope, currentPage: number, _outputName: string): Promise<Blob> {
   if (!Number.isInteger(currentPage) || currentPage < 1) throw new Error("Choose a valid page number.");
   if (!Number.isFinite(settings.opacity) || settings.opacity < 0 || settings.opacity > 1) throw new Error("Opacity must be between 0 and 1.");
@@ -55,8 +83,8 @@ export async function exportWatermarkedPdf(source: Uint8Array, settings: Waterma
     if (scope === "current" && index !== currentPage - 1) continue;
     const page = pages[index];
     const { width, height } = page.getSize();
-    const x = Math.max(0, Math.min(1, settings.x)) * width;
-    const yFromTop = Math.max(0, Math.min(1, settings.y)) * height;
+    const point = mapDisplayPointToPdf(settings.x, settings.y, width, height, page.getRotation().angle);
+    const { x, y } = point;
     const rotation = degrees(settings.rotation);
 
     if (settings.kind === "text") {
@@ -64,7 +92,7 @@ export async function exportWatermarkedPdf(source: Uint8Array, settings: Waterma
       if (!font) throw new Error("Text font could not be initialized.");
       const textWidth = font.widthOfTextAtSize(settings.text, size);
       page.drawText(settings.text, {
-        x: x - textWidth / 2, y: height - yFromTop - size / 2, size, font,
+        x: x - textWidth / 2, y: y - size / 2, size, font,
         color: rgb(parseInt(settings.color.slice(1, 3), 16) / 255, parseInt(settings.color.slice(3, 5), 16) / 255, parseInt(settings.color.slice(5, 7), 16) / 255),
         opacity: settings.opacity, rotate: rotation
       });
@@ -72,7 +100,7 @@ export async function exportWatermarkedPdf(source: Uint8Array, settings: Waterma
       const ratio = image.width / image.height;
       const drawWidth = Math.min(width * 0.7, 180 * settings.scale);
       const drawHeight = drawWidth / ratio;
-      page.drawImage(image, { x: x - drawWidth / 2, y: height - yFromTop - drawHeight / 2, width: drawWidth, height: drawHeight, opacity: settings.opacity, rotate: rotation });
+      page.drawImage(image, { x: x - drawWidth / 2, y: y - drawHeight / 2, width: drawWidth, height: drawHeight, opacity: settings.opacity, rotate: rotation });
     }
   }
 
