@@ -15,7 +15,8 @@ A privacy-first, browser-based workspace for designing and applying precise wate
 ## Current capabilities
 
 - Load a PDF locally and preview pages with PDF.js.
-- Create multiple independent text and image watermark layers in a redesigned, responsive editing workspace.\n- Select, show/hide, duplicate, reorder, and delete layers.\n- Export visible layers together in stack order, with per-layer position, opacity, rotation, scale, color, and content.
+- Create multiple independent text and image watermark layers in a redesigned, responsive editing workspace.
+- Select, show/hide, duplicate, reorder, and delete layers.\n- Export visible layers together in stack order, with per-layer position, opacity, rotation, scale, color, and content.
 - Use the 3×3 position pad, live drag positioning, page navigation, and preview zoom controls.
 - Adjust opacity, rotation, scale, and normalized position; placement is mapped against each page's PDF rotation.
 - Apply to every page or the active page.
