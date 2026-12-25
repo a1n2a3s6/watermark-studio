@@ -42,6 +42,8 @@ npm run build
 
 React + TypeScript + Vite; PDF.js for rendering; pdf-lib for PDF modification; Vitest for tests. Processing happens in the browser and document bytes are not intentionally uploaded.
 
+The test suite also includes a 200-page mixed-size functional export regression that checks page-count preservation. It is not a throughput or memory benchmark and does not establish support for arbitrary large or complex PDFs.
+
 ## Large PDF limitations
 
 This version loads the source document into memory through pdf-lib. It does **not** provide true streaming or guarantee safe processing of arbitrary large PDFs. Worker isolation, cancellation, memory profiling, encrypted-file UX, mixed-page geometry tests, and a reproducible 200+ page benchmark remain roadmap items. Do not treat large-file support as production-verified yet.
