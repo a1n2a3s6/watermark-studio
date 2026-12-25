@@ -204,7 +204,7 @@ export default function App() {
               {layers.filter(layer => layer.visible).map((layer, index) => <div key={layer.id}
                 className={`watermark-preview ${layer.id === selectedLayerId ? "layer-selected" : "layer-passive"}`}
                 style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(8, layer.fontSize * 1.25)}px`, zIndex: index + 1 }}
-                onPointerDown={e => { setSelectedLayerId(layer.id); }}>
+                onPointerDown={() => setSelectedLayerId(layer.id)}>
                 {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (layer.imageBytes && layer.imageType ? <img src={getLayerImageUrl(layer.imageBytes, layer.imageType)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
               </div>)}
             </div>
