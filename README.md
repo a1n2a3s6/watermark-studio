@@ -15,7 +15,7 @@ A privacy-first, browser-based workspace for designing and applying precise wate
 ## Current capabilities
 
 - Load a PDF locally and preview pages with PDF.js.
-- Create text or image watermarks with a redesigned, responsive editing workspace.
+- Create multiple independent text and image watermark layers in a redesigned, responsive editing workspace.\n- Select, show/hide, duplicate, reorder, and delete layers.\n- Export visible layers together in stack order, with per-layer position, opacity, rotation, scale, color, and content.
 - Use the 3×3 position pad, live drag positioning, page navigation, and preview zoom controls.
 - Adjust opacity, rotation, scale, and normalized position; placement is mapped against each page's PDF rotation.
 - Apply to every page or the active page.
@@ -49,13 +49,13 @@ The test suite also includes a 200-page mixed-size functional export regression 
 
 This version loads the source document into memory through pdf-lib. It does **not** provide true streaming or guarantee safe processing of arbitrary large PDFs. Worker isolation, cancellation, memory profiling, encrypted-file UX, mixed-page geometry tests, and a reproducible 200+ page benchmark remain roadmap items. Do not treat large-file support as production-verified yet.
 
-Other limitations: standard PDF fonts only; no custom font upload, drag handles, layer stack, undo/redo, page-range selector, tiled patterns, or virtualized thumbnails.
+Other limitations: standard PDF fonts only; no custom font upload, undo/redo, page-range selector, tiled patterns, or virtualized thumbnails.
 
 ## Roadmap
 
 - [x] Initial application and local PDF pipeline
 - [x] Rotated-page coordinate mapping and export regression fixtures
-- [ ] Advanced typography, custom fonts, layers, and guides
+- [ ] Advanced typography, custom fonts, and guides
 - [ ] Worker processing, cancellation, and 200+ page benchmark
 - [ ] Accessibility, security, and end-to-end verification
 - [ ] Release hardening and reviewed screenshots
