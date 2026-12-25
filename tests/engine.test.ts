@@ -17,6 +17,10 @@ async function samplePdf(pageCount = 3) {
   return new Uint8Array(await pdf.save());
 }
 
+const decodeBase64 = (value: string) => Uint8Array.from(atob(value), character => character.charCodeAt(0));
+const tinyPng = decodeBase64("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEElEQVR4nGP8zwABTFCaAQARJQED72uL6QAAAABJRU5ErkJggg==");
+const tinyJpeg = decodeBase64("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDi6KKK+ZP3E//Z");
+
 describe("mapDisplayPointToPdf", () => {
   const width = 600;
   const height = 800;
@@ -60,6 +64,18 @@ describe("exportWatermarkedPdf", () => {
     const output = await PDFDocument.load(await blob.arrayBuffer());
     expect(output.getPageCount()).toBe(3);
     expect(blob.type).toBe("application/pdf");
+  });
+
+  it.each([
+    { name: "transparent PNG", imageType: "png" as const, imageBytes: tinyPng },
+    { name: "JPEG", imageType: "jpg" as const, imageBytes: tinyJpeg }
+  ])("embeds and exports an $name watermark", async ({ imageType, imageBytes }) => {
+    const source = await samplePdf();
+    const imageSettings: WatermarkSettings = { ...settings, kind: "image", imageType, imageBytes };
+    const blob = await exportWatermarkedPdf(source, imageSettings, "all", 1, "image-sample.pdf");
+    const output = await PDFDocument.load(await blob.arrayBuffer());
+    expect(output.getPageCount()).toBe(3);
+    expect(blob.size).toBeGreaterThan(0);
   });
 
   it("exports a 200-page mixed-size document without losing pages", async () => {
