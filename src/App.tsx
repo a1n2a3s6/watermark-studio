@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, Check, FileText,
   ImagePlus, LockKeyhole, Maximize2, MousePointer2, RotateCcw, ShieldCheck,
@@ -33,11 +33,7 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
 
-  const imageUrls = useMemo(() => new Map(layers.filter(layer => layer.imageBytes && layer.imageType).map(layer => [
-    layer.id, URL.createObjectURL(new Blob([layer.imageBytes as BlobPart], { type: layer.imageType === "png" ? "image/png" : "image/jpeg" }))
-  ])), [layers]);
-  useEffect(() => () => { imageUrls.forEach(url => URL.revokeObjectURL(url)); }, [imageUrls]);
-  const imageUrl = imageUrls.get(selectedLayerId) ?? null;
+  const imageUrl = settings.imageBytes && settings.imageType ? getLayerImageUrl(settings.imageBytes, settings.imageType) : null;
 
   useEffect(() => {
     if (!document || !canvasRef.current) return;
@@ -210,7 +206,7 @@ export default function App() {
                 className={`watermark-preview ${layer.id === selectedLayerId ? "layer-selected" : "layer-passive"}`}
                 style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(12, layer.fontSize * .55)}px`, zIndex: index + 1 }}
                 onPointerDown={e => { e.stopPropagation(); setSelectedLayerId(layer.id); e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); }}>
-                {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (imageUrls.get(layer.id) ? <img src={imageUrls.get(layer.id)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
+                {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (layer.imageBytes && layer.imageType ? <img src={getLayerImageUrl(layer.imageBytes, layer.imageType)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
               </div>)}
             </div>
           </div>
@@ -276,6 +272,15 @@ export default function App() {
     <input ref={fileRef} hidden type="file" accept="application/pdf,.pdf" onChange={e => void loadFile(e.target.files?.[0])}/>
     <input ref={imageRef} hidden type="file" accept="image/png,image/jpeg" onChange={e => void loadWatermarkImage(e.target.files?.[0])}/>
   </main>;
+}
+
+const layerImageCache = new WeakMap<Uint8Array, string>();
+function getLayerImageUrl(bytes: Uint8Array, type: "png" | "jpg") {
+  const cached = layerImageCache.get(bytes);
+  if (cached) return cached;
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: type === "png" ? "image/png" : "image/jpeg" }));
+  layerImageCache.set(bytes, url);
+  return url;
 }
 
 function Slider({ label, value, min, max, step, display, onChange }: { label: string; value: number; min: number; max: number; step: number; display: string; onChange: (v: number) => void }) {
