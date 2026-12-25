@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { exportWatermarkedPdf, safePdfName } from "../src/pdf/engine";
+import { exportWatermarkedPdf, mapDisplayPointToPdf, safePdfName } from "../src/pdf/engine";
 import type { WatermarkSettings } from "../src/types";
 
 const settings: WatermarkSettings = {
@@ -15,6 +15,36 @@ async function samplePdf() {
   pdf.addPage([400, 400]);
   return new Uint8Array(await pdf.save());
 }
+
+describe("mapDisplayPointToPdf", () => {
+  const width = 600;
+  const height = 800;
+
+  it("maps top-left display coordinates on an unrotated page", () => {
+    expect(mapDisplayPointToPdf(0.25, 0.75, width, height, 0)).toEqual({ x: 150, y: 200 });
+  });
+
+  it("maps display coordinates on a page rotated 90 degrees", () => {
+    expect(mapDisplayPointToPdf(0.25, 0.75, width, height, 90)).toEqual({ x: 450, y: 200 });
+  });
+
+  it("maps display coordinates on a page rotated 180 degrees", () => {
+    expect(mapDisplayPointToPdf(0.25, 0.75, width, height, 180)).toEqual({ x: 450, y: 600 });
+  });
+
+  it("maps display coordinates on a page rotated 270 degrees", () => {
+    expect(mapDisplayPointToPdf(0.25, 0.75, width, height, 270)).toEqual({ x: 150, y: 600 });
+  });
+
+  it("normalizes negative and over-one positions to the page bounds", () => {
+    expect(mapDisplayPointToPdf(-1, 2, width, height, 0)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("rejects invalid geometry and non-right-angle page rotation", () => {
+    expect(() => mapDisplayPointToPdf(0.5, 0.5, 0, height, 0)).toThrow("Invalid page geometry");
+    expect(() => mapDisplayPointToPdf(0.5, 0.5, width, height, 45)).toThrow("multiple of 90");
+  });
+});
 
 describe("safePdfName", () => {
   it("adds a watermarked suffix", () => expect(safePdfName("report.pdf")).toBe("report-watermarked.pdf"));
