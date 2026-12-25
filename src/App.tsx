@@ -27,6 +27,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [previewScale, setPreviewScale] = useState(1);
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>("design");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -37,9 +38,20 @@ export default function App() {
   useEffect(() => {
     if (!document || !canvasRef.current) return;
     let active = true;
-    renderPage(document.bytes, page, canvasRef.current)
+    let observer: ResizeObserver | undefined;
+    const canvas = canvasRef.current;
+    const syncPreviewScale = () => {
+      if (active && canvas.width > 0) setPreviewScale(canvas.clientWidth / canvas.width);
+    };
+    renderPage(document.bytes, page, canvas)
+      .then(() => {
+        if (!active) return;
+        syncPreviewScale();
+        observer = new ResizeObserver(syncPreviewScale);
+        observer.observe(canvas);
+      })
       .catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "Could not render this page."); });
-    return () => { active = false; };
+    return () => { active = false; observer?.disconnect(); };
   }, [document, page]);
 
   async function loadFile(file?: File) {
@@ -203,9 +215,9 @@ export default function App() {
               <canvas ref={canvasRef} className="pdf-canvas"/>
               {layers.filter(layer => layer.visible).map((layer, index) => <div key={layer.id}
                 className={`watermark-preview ${layer.id === selectedLayerId ? "layer-selected" : "layer-passive"}`}
-                style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(8, layer.fontSize * 1.25)}px`, zIndex: index + 1 }}
+                style={{ left: `${layer.x * 100}%`, top: `${layer.y * 100}%`, opacity: layer.opacity, transform: `translate(-50%,-50%) rotate(${layer.rotation}deg) scale(${layer.scale})`, color: layer.color, fontSize: `${Math.max(1, layer.fontSize * 1.25 * previewScale)}px`, zIndex: index + 1 }}
                 onPointerDown={() => setSelectedLayerId(layer.id)}>
-                {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (layer.imageBytes && layer.imageType ? <img src={getLayerImageUrl(layer.imageBytes, layer.imageType)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
+                {layer.kind === "text" ? (layer.text || "YOUR WATERMARK") : (layer.imageBytes && layer.imageType ? <img style={{ maxWidth: `${Math.min(220, 180 * 1.25 * previewScale)}px`, maxHeight: `${160 * 1.25 * previewScale}px` }} src={getLayerImageUrl(layer.imageBytes, layer.imageType)} alt={layer.name}/> : <span className="image-preview">{layer.name}</span>)}
               </div>)}
             </div>
           </div>
