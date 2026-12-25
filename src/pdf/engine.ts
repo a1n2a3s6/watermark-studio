@@ -36,9 +36,14 @@ export async function renderPage(bytes: Uint8Array, pageNumber: number, canvas: 
 }
 
 export async function exportWatermarkedPdf(source: Uint8Array, settings: WatermarkSettings, scope: ApplyScope, currentPage: number, _outputName: string): Promise<Blob> {
+  if (!Number.isInteger(currentPage) || currentPage < 1) throw new Error("Choose a valid page number.");
+  if (!Number.isFinite(settings.opacity) || settings.opacity < 0 || settings.opacity > 1) throw new Error("Opacity must be between 0 and 1.");
+  if (!Number.isFinite(settings.scale) || settings.scale <= 0) throw new Error("Scale must be greater than zero.");
+  if (settings.kind === "text" && !settings.text.trim()) throw new Error("Enter watermark text before exporting.");
   const pdf = await PDFDocument.load(source.slice());
   const pages = pdf.getPages();
-  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  if (scope === "current" && currentPage > pages.length) throw new Error("The selected page does not exist.");
+  const font = settings.kind === "text" ? await pdf.embedFont(StandardFonts.Helvetica) : undefined;
   let image: Awaited<ReturnType<typeof pdf.embedPng>> | Awaited<ReturnType<typeof pdf.embedJpg>> | undefined;
 
   if (settings.kind === "image") {
@@ -56,6 +61,7 @@ export async function exportWatermarkedPdf(source: Uint8Array, settings: Waterma
 
     if (settings.kind === "text") {
       const size = settings.fontSize * settings.scale;
+      if (!font) throw new Error("Text font could not be initialized.");
       const textWidth = font.widthOfTextAtSize(settings.text, size);
       page.drawText(settings.text, {
         x: x - textWidth / 2, y: height - yFromTop - size / 2, size, font,
