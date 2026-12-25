@@ -1,5 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
-import type { WatermarkSettings, ApplyScope } from "../types";
+import type { WatermarkSettings, WatermarkLayer, ApplyScope } from "../types";
 
 export interface LoadedPdf {
   bytes: Uint8Array;
