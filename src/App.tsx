@@ -98,7 +98,7 @@ export default function App() {
   const setPosition = (x: number, y: number) => updateMany({ x, y });
   const addLayer = (kind: "text" | "image" = "text") => {
     const id = "layer-" + layerCounter.current++;
-    const fresh: WatermarkLayer = { ...initial, id, name: (kind === "text" ? "Text " : "Image ") + layers.length + 1, kind, text: kind === "text" ? "NEW WATERMARK" : "", visible: true, x: .5, y: .5, opacity: .28 };
+    const fresh: WatermarkLayer = { ...initial, id, name: (kind === "text" ? "Text " : "Image ") + (layers.length + 1), kind, text: kind === "text" ? "NEW WATERMARK" : "", visible: true, x: .5, y: .5, opacity: .28 };
     setLayers(current => [...current, fresh]); setSelectedLayerId(id);
   };
   const removeLayer = (id: string) => {
