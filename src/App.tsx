@@ -198,7 +198,7 @@ export default function App() {
           <div className="paper-stage" onWheel={e => { e.preventDefault(); setZoom(current => Math.max(.5, Math.min(2.5, +(current * (e.deltaY < 0 ? 1.1 : .9)).toFixed(2)))); }}>
             <div className="paper-wrap" style={{ transform: `scale(${zoom})` }}
               onPointerDown={e => { if ((e.target as HTMLElement).closest(".watermark-preview")) { e.currentTarget.setPointerCapture(e.pointerId); setDragging(true); } }}
-              onPointerMove={e => { if (!dragging) return; const rect = e.currentTarget.getBoundingClientRect(); update("x", Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))); update("y", Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height))); }}
+              onPointerMove={e => { if (!dragging) return; const rect = canvasRef.current?.getBoundingClientRect(); if (!rect || !rect.width || !rect.height) return; const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)); const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)); setLayers(current => current.map(layer => layer.id === selectedLayerId ? { ...layer, x, y } : layer)); }}
               onPointerUp={() => setDragging(false)} onPointerCancel={() => setDragging(false)}>
               <canvas ref={canvasRef} className="pdf-canvas"/>
               {layers.filter(layer => layer.visible).map((layer, index) => <div key={layer.id}
