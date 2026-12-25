@@ -63,53 +63,49 @@ export function mapDisplayPointToPdf(x: number, y: number, width: number, height
   }
 }
 
-export async function exportWatermarkedPdf(source: Uint8Array, settings: WatermarkSettings, scope: ApplyScope, currentPage: number, _outputName: string): Promise<Blob> {
+export async function exportWatermarkedPdf(source: Uint8Array, input: WatermarkSettings | WatermarkLayer[], scope: ApplyScope, currentPage: number, _outputName: string): Promise<Blob> {
   if (!Number.isInteger(currentPage) || currentPage < 1) throw new Error("Choose a valid page number.");
-  if (!Number.isFinite(settings.opacity) || settings.opacity < 0 || settings.opacity > 1) throw new Error("Opacity must be between 0 and 1.");
-  if (!Number.isFinite(settings.scale) || settings.scale <= 0) throw new Error("Scale must be greater than zero.");
-  if (settings.kind === "text" && !settings.text.trim()) throw new Error("Enter watermark text before exporting.");
+  const layers: WatermarkSettings[] = Array.isArray(input) ? input.filter(layer => layer.visible) : [input];
+  if (!layers.length) throw new Error("Add at least one visible watermark layer before exporting.");
+  for (const settings of layers) {
+    if (!Number.isFinite(settings.opacity) || settings.opacity < 0 || settings.opacity > 1) throw new Error("Opacity must be between 0 and 1.");
+    if (!Number.isFinite(settings.scale) || settings.scale <= 0) throw new Error("Scale must be greater than zero.");
+    if (settings.kind === "text" && !settings.text.trim()) throw new Error("Enter watermark text before exporting.");
+    if (settings.kind === "image" && (!settings.imageBytes || !settings.imageType)) throw new Error("Upload an image for every image watermark layer.");
+    if (!/^#[0-9a-f]{6}$/i.test(settings.color)) throw new Error("Use a valid six-digit hex color.");
+  }
   const pdf = await PDFDocument.load(source.slice());
   const pages = pdf.getPages();
   if (scope === "current" && currentPage > pages.length) throw new Error("The selected page does not exist.");
-  const font = settings.kind === "text" ? await pdf.embedFont(StandardFonts.Helvetica) : undefined;
-  let image: Awaited<ReturnType<typeof pdf.embedPng>> | Awaited<ReturnType<typeof pdf.embedJpg>> | undefined;
-
-  if (settings.kind === "image") {
-    if (!settings.imageBytes || !settings.imageType) throw new Error("Upload a watermark image first.");
-    image = settings.imageType === "png" ? await pdf.embedPng(settings.imageBytes) : await pdf.embedJpg(settings.imageBytes);
-  }
-
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const assets = await Promise.all(layers.map(async settings => {
+    if (settings.kind === "text") return { font };
+    const image = settings.imageType === "png" ? await pdf.embedPng(settings.imageBytes!) : await pdf.embedJpg(settings.imageBytes!);
+    return { image };
+  }));
   for (let index = 0; index < pages.length; index++) {
     if (scope === "current" && index !== currentPage - 1) continue;
-    const page = pages[index];
-    const { width, height } = page.getSize();
-    const point = mapDisplayPointToPdf(settings.x, settings.y, width, height, page.getRotation().angle);
-    const { x, y } = point;
-    const rotation = degrees(page.getRotation().angle - settings.rotation);
-
-    if (settings.kind === "text") {
-      const size = settings.fontSize * settings.scale;
-      if (!font) throw new Error("Text font could not be initialized.");
-      const textWidth = font.widthOfTextAtSize(settings.text, size);
-      page.drawText(settings.text, {
-        x: x - textWidth / 2, y: y - size / 2, size, font,
-        color: rgb(parseInt(settings.color.slice(1, 3), 16) / 255, parseInt(settings.color.slice(3, 5), 16) / 255, parseInt(settings.color.slice(5, 7), 16) / 255),
-        opacity: settings.opacity, rotate: rotation
-      });
-    } else if (image) {
-      const ratio = image.width / image.height;
-      const drawWidth = Math.min(width * 0.7, 180 * settings.scale);
-      const drawHeight = drawWidth / ratio;
-      page.drawImage(image, { x: x - drawWidth / 2, y: y - drawHeight / 2, width: drawWidth, height: drawHeight, opacity: settings.opacity, rotate: rotation });
+    const page = pages[index]; const { width, height } = page.getSize();
+    for (let layerIndex = 0; layerIndex < layers.length; layerIndex++) {
+      const settings = layers[layerIndex], asset = assets[layerIndex];
+      const point = mapDisplayPointToPdf(settings.x, settings.y, width, height, page.getRotation().angle);
+      const rotation = degrees(page.getRotation().angle - settings.rotation);
+      if (settings.kind === "text") {
+        const size = settings.fontSize * settings.scale;
+        const textWidth = asset.font!.widthOfTextAtSize(settings.text, size);
+        const color = rgb(parseInt(settings.color.slice(1,3),16)/255, parseInt(settings.color.slice(3,5),16)/255, parseInt(settings.color.slice(5,7),16)/255);
+        page.drawText(settings.text, { x: point.x-textWidth/2, y: point.y-size/2, size, font: asset.font!, color, opacity: settings.opacity, rotate: rotation });
+      } else if (asset.image) {
+        const image = asset.image, drawWidth = Math.min(width*.7,180*settings.scale), drawHeight = drawWidth/(image.width/image.height);
+        page.drawImage(image, { x:point.x-drawWidth/2, y:point.y-drawHeight/2, width:drawWidth, height:drawHeight, opacity:settings.opacity, rotate:rotation });
+      }
     }
   }
-
   const output = await pdf.save({ useObjectStreams: true });
   const verified = await PDFDocument.load(output);
   if (verified.getPageCount() !== pages.length) throw new Error("Export validation failed: page count changed.");
   return new Blob([output as BlobPart], { type: "application/pdf" });
 }
-
 export function safePdfName(name: string): string {
   const base = name.replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|]/g, "-").trim() || "document";
   return `${base}-watermarked.pdf`;
