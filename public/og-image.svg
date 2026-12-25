@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#202b1d"/><stop offset=".55" stop-color="#11160f"/><stop offset="1" stop-color="#0b0e0a"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6f5ee"/><stop offset="1" stop-color="#d9ded2"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="920" cy="310" r="230" fill="#a9c89a" opacity=".10" filter="url(#shadow)"/>
+  <rect x="790" y="76" width="300" height="470" rx="14" fill="#ffffff" opacity=".05" stroke="#c6d9b8" stroke-opacity=".2"/>
+  <rect x="824" y="110" width="232" height="400" rx="4" fill="url(#paper)"/>
+  <path d="M855 155h170M855 175h145M855 195h170M855 215h125M855 360h170M855 380h155M855 400h170M855 420h130" stroke="#aab1a3" stroke-width="5" opacity=".45" stroke-linecap="round"/>
+  <g transform="translate(940 300) rotate(-34)"><rect x="-105" y="-28" width="210" height="56" rx="5" fill="#718866" opacity=".12"/><text text-anchor="middle" dominant-baseline="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="3" fill="#637c58" opacity=".75">CONFIDENTIAL</text></g>
+  <rect x="84" y="100" width="54" height="54" rx="16" fill="#34432e" stroke="#809574"/>
+  <path d="M98 113h8l7 26 8-26h8l-11 32h-8z" fill="#e0ead8"/><circle cx="128" cy="143" r="3" fill="#a8c49b"/>
+  <text x="84" y="220" fill="#aabd9f" font-family="Arial,sans-serif" font-size="18" letter-spacing="6">PRIVATE PDF DESIGN STUDIO</text>
+  <text x="80" y="310" fill="#f2f4ee" font-family="Arial,sans-serif" font-size="66" font-weight="700" letter-spacing="-2">Make every page</text>
+  <text x="80" y="390" fill="#c3d5b8" font-family="Georgia,serif" font-size="76" font-style="italic">leave a mark.</text>
+  <text x="84" y="470" fill="#a6b09e" font-family="Arial,sans-serif" font-size="22">Design. Position. Protect.</text>
+  <text x="84" y="555" fill="#7f8b76" font-family="Arial,sans-serif" font-size="15" letter-spacing="3">WATERMARK-STUDIO-BROWN.VERCEL.APP</text>
+</svg>
