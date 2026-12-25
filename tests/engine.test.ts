@@ -8,11 +8,12 @@ const settings: WatermarkSettings = {
   opacity: 0.25, rotation: -30, scale: 1, x: 0.5, y: 0.5
 };
 
-async function samplePdf() {
+async function samplePdf(pageCount = 3) {
   const pdf = await PDFDocument.create();
-  pdf.addPage([600, 800]);
-  pdf.addPage([800, 600]);
-  pdf.addPage([400, 400]);
+  const sizes: [number, number][] = [[600, 800], [800, 600], [400, 400]];
+  for (let index = 0; index < pageCount; index++) {
+    pdf.addPage(sizes[index % sizes.length]);
+  }
   return new Uint8Array(await pdf.save());
 }
 
@@ -59,6 +60,14 @@ describe("exportWatermarkedPdf", () => {
     const output = await PDFDocument.load(await blob.arrayBuffer());
     expect(output.getPageCount()).toBe(3);
     expect(blob.type).toBe("application/pdf");
+  });
+
+  it("exports a 200-page mixed-size document without losing pages", async () => {
+    const source = await samplePdf(200);
+    const blob = await exportWatermarkedPdf(source, settings, "all", 1, "large-sample.pdf");
+    const output = await PDFDocument.load(await blob.arrayBuffer());
+    expect(output.getPageCount()).toBe(200);
+    expect(blob.size).toBeGreaterThan(0);
   });
 
   it("exports only the selected page without changing document length", async () => {
