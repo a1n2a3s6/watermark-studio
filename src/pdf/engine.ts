@@ -94,10 +94,9 @@ export async function exportWatermarkedPdf(source: Uint8Array, input: WatermarkS
       if (settings.kind === "text") {
         const size = settings.fontSize * settings.scale;
         const textWidth = asset.font!.widthOfTextAtSize(settings.text, size);
-        const textHeight = asset.font!.heightAtSize(size);
         const angle = rotation.angle * Math.PI / 180;
         const centerX = textWidth / 2;
-        const centerY = textHeight / 2;
+        const centerY = size * 0.28;
         const originX = point.x - (Math.cos(angle) * centerX - Math.sin(angle) * centerY);
         const originY = point.y - (Math.sin(angle) * centerX + Math.cos(angle) * centerY);
         const color = rgb(parseInt(settings.color.slice(1,3),16)/255, parseInt(settings.color.slice(3,5),16)/255, parseInt(settings.color.slice(5,7),16)/255);
