@@ -1,0 +1,74 @@
+<div align="center">
+
+# Watermark Studio
+
+### PDF watermarking, refined.
+
+A privacy-first, browser-based workspace for designing and applying precise watermarks to PDF documents.
+
+[Website](https://anasalhelaly.com) · [Report a bug](../../issues/new?template=bug_report.yml) · [Request a feature](../../issues/new?template=feature_request.yml)
+
+</div>
+
+> **Status: Early development (0.1.0 foundation).** This is an initial functional slice, not a claim of production readiness or unlimited large-file support.
+
+## Current capabilities
+
+- Load a PDF locally and preview pages with PDF.js.
+- Create text or image watermarks.
+- Adjust opacity, rotation, scale, and normalized position.
+- Apply to every page or the active page.
+- Export with pdf-lib without rasterizing source pages.
+- Reopen the exported PDF and verify its page count.
+
+## Run locally
+
+Requires Node.js 20.19+ or 22.12+.
+
+```bash
+npm install
+npm run dev
+```
+
+## Quality checks
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## Architecture
+
+React + TypeScript + Vite; PDF.js for rendering; pdf-lib for PDF modification; Vitest for tests. Processing happens in the browser and document bytes are not intentionally uploaded.
+
+## Large PDF limitations
+
+This version loads the source document into memory through pdf-lib. It does **not** provide true streaming or guarantee safe processing of arbitrary large PDFs. Worker isolation, cancellation, memory profiling, encrypted-file UX, mixed-page geometry tests, and a reproducible 200+ page benchmark remain roadmap items. Do not treat large-file support as production-verified yet.
+
+Other limitations: standard PDF fonts only; no custom font upload, drag handles, layer stack, undo/redo, page-range selector, tiled patterns, or virtualized thumbnails.
+
+## Roadmap
+
+- [x] Initial application and local PDF pipeline
+- [ ] Robust page rotation and coordinate fixtures
+- [ ] Advanced typography, custom fonts, layers, and guides
+- [ ] Worker processing, cancellation, and 200+ page benchmark
+- [ ] Accessibility, security, and end-to-end verification
+- [ ] Release hardening and reviewed screenshots
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Never commit private documents, generated PDFs, credentials, or personal data.
+
+## Security
+
+See [SECURITY.md](SECURITY.md).
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).
+
+## Credits
+
+Created and maintained by **[Anas Alhelaly](https://anasalhelaly.com)**.
