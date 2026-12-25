@@ -78,7 +78,7 @@ export async function exportWatermarkedPdf(source: Uint8Array, input: WatermarkS
   const pages = pdf.getPages();
   if (scope === "current" && currentPage > pages.length) throw new Error("The selected page does not exist.");
   const font = await pdf.embedFont(StandardFonts.Helvetica);
-  const assets = await Promise.all(layers.map(async settings => {
+  const assets: Array<{ font?: typeof font; image?: Awaited<ReturnType<typeof pdf.embedPng>> }> = await Promise.all(layers.map(async settings => {
     if (settings.kind === "text") return { font };
     const image = settings.imageType === "png" ? await pdf.embedPng(settings.imageBytes!) : await pdf.embedJpg(settings.imageBytes!);
     return { image };
